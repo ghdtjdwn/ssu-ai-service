@@ -28,6 +28,7 @@ def _positive_int_setting(name: str, default: int) -> tuple[int, str | None]:
     return value, None
 
 
+UPSTREAM_TIMEOUT_SECONDS = 10.0
 MAX_TEXT_LENGTH, _max_text_error = _positive_int_setting("SSUAI_MAX_TEXT_LENGTH", 8_000)
 RATE_LIMIT_REQUESTS, _rate_requests_error = _positive_int_setting("SSUAI_RATE_LIMIT_REQUESTS", 60)
 RATE_LIMIT_WINDOW_SECONDS, _rate_window_error = _positive_int_setting(
@@ -94,7 +95,7 @@ async def lifespan(app: FastAPI):
     # One shared AsyncClient for the process lifetime so requests reuse pooled
     # keep-alive TCP/TLS connections to the upstream instead of paying a full
     # connect + TLS handshake on every embedding call.
-    async with httpx.AsyncClient(timeout=10.0) as client:
+    async with httpx.AsyncClient(timeout=UPSTREAM_TIMEOUT_SECONDS) as client:
         app.state.http_client = client
         app.state.usage_guard = RequestUsageGuard()
         yield
@@ -230,8 +231,10 @@ async def get_embedding(request: EmbeddingRequest, raw_request: Request):
 
     client: httpx.AsyncClient = raw_request.app.state.http_client
     try:
-        response = await client.post(url, json=payload, headers=headers)
-    except httpx.RequestError:
+        # A slowly trickling response can outlive every individual HTTP read timeout.
+        async with asyncio.timeout(UPSTREAM_TIMEOUT_SECONDS):
+            response = await client.post(url, json=payload, headers=headers)
+    except (httpx.RequestError, TimeoutError):
         # Do not echo the exception (may carry the upstream URL/host).
         raise HTTPException(
             status.HTTP_503_SERVICE_UNAVAILABLE, "embedding upstream unreachable"

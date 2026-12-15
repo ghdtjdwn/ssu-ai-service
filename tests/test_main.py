@@ -365,3 +365,32 @@ def test_positive_int_setting_falls_back_and_reports_invalid_values(
         monkeypatch.setenv("SSUAI_TEST_SETTING", raw_value)
 
     assert main._positive_int_setting("SSUAI_TEST_SETTING", 7) == (expected_value, expected_error)
+
+
+def test_slow_embedding_is_cancelled_and_releases_the_only_slot(monkeypatch):
+    vector = [0.25] * main.EMBEDDING_DIM
+    _patch_upstream(monkeypatch, _FakeResponse(200, {"data": [{"embedding": vector}]}))
+    monkeypatch.setattr(main, "MAX_CONCURRENT_REQUESTS", 1)
+    monkeypatch.setattr(main, "UPSTREAM_TIMEOUT_SECONDS", 0.02)
+    original_post = _FakeAsyncClient.post
+    cancelled = False
+
+    async def slow_post(self, *args, **kwargs):
+        nonlocal cancelled
+        try:
+            await asyncio.sleep(0.2)
+        except asyncio.CancelledError:
+            cancelled = True
+            raise
+        return await original_post(self, *args, **kwargs)
+
+    with TestClient(app) as client:
+        headers = {"X-API-Key": "inbound-key"}
+        with monkeypatch.context() as slow:
+            slow.setattr(_FakeAsyncClient, "post", slow_post)
+            response = client.post("/v1/embeddings", json={"text": "slow"}, headers=headers)
+        assert response.status_code == 503
+        assert response.json() == {"detail": "embedding upstream unreachable"}
+        assert cancelled
+        retry = client.post("/v1/embeddings", json={"text": "ok"}, headers=headers)
+        assert retry.status_code == 200

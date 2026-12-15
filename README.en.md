@@ -70,6 +70,7 @@ documentation, or logs. The production instance serves its OpenAPI documentation
 - Blank text is rejected and input is capped at 8,000 characters by default.
 - A 60-request/minute sliding window and four concurrent requests apply by default. There is one inbound
   key, so these limits are service-wide. Limiter state holds a fixed identifier, not the key or a hash of it.
+- Each upstream call has a 10-second total deadline, including response reads. A timeout returns 503 and frees the concurrency slot.
 - Raw Gemini errors and response bodies are never reflected to callers or logs. Network errors become
   503, non-200 and malformed responses become 502, and only the status code is logged.
 - `/health` and `/ready` never consume provider quota.

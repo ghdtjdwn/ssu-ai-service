@@ -69,6 +69,7 @@ curl https://ssu-ai-service.duckdns.org/v1/embeddings \
 - 공백 입력을 거부하고 기본 8,000자 상한을 적용한다.
 - sliding window는 기본 60회/분, 동시 요청은 4개다. inbound key가 하나이므로 이 한도는 서비스 전체에 적용된다.
   limiter는 key 값이나 그 해시를 보관하지 않고 고정 식별자 하나를 쓴다.
+- 임베딩 요청은 연결부터 응답 수신까지 총 10초로 제한한다. 시간 초과 시 503을 반환하고 동시 요청 슬롯을 반납한다.
 - Gemini 원문 오류와 응답 body는 caller나 로그에 반사하지 않는다. 네트워크 오류는 503, 비 200 응답과
   잘못된 형식은 502로 바꾸고 로그에는 상태 코드만 남긴다.
 - `/health`와 `/ready`는 비용이 드는 upstream probe를 수행하지 않는다.
