@@ -1,5 +1,6 @@
 import asyncio
 import logging
+import math
 import os
 import secrets
 import time
@@ -233,8 +234,13 @@ async def get_embedding(request: EmbeddingRequest, raw_request: Request):
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, "embedding upstream error")
 
     try:
-        embedding = response.json()["data"][0]["embedding"][:EMBEDDING_DIM]
-    except (KeyError, IndexError, TypeError, ValueError):
+        vector = response.json()["data"][0]["embedding"]
+        if not isinstance(vector, list) or len(vector) < EMBEDDING_DIM:
+            raise ValueError
+        embedding = vector[:EMBEDDING_DIM]
+        if any(type(value) not in (int, float) or not math.isfinite(value) for value in embedding):
+            raise ValueError
+    except (KeyError, IndexError, TypeError, ValueError, OverflowError):
         # Record only the malformed shape signal and keep the raw body out of logs.
         log.warning("gemini embeddings returned a malformed response")
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, "embedding upstream error") from None

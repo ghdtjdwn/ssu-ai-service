@@ -218,7 +218,8 @@ def test_embeddings_happy_path_returns_capped_vector(monkeypatch):
 def test_embeddings_rate_limit_is_per_service_and_returns_retry_after(monkeypatch):
     monkeypatch.setattr(main, "RATE_LIMIT_REQUESTS", 2)
     monkeypatch.setattr(main, "RATE_LIMIT_WINDOW_SECONDS", 30)
-    _patch_upstream(monkeypatch, _FakeResponse(200, {"data": [{"embedding": [1.0]}]}))
+    vector = [1.0] * main.EMBEDDING_DIM
+    _patch_upstream(monkeypatch, _FakeResponse(200, {"data": [{"embedding": vector}]}))
     with TestClient(app) as client:
         responses = [
             client.post(
@@ -255,12 +256,22 @@ def test_usage_guard_rejects_per_key_concurrency_and_releases_slot(monkeypatch):
     asyncio.run(exercise_guard())
 
 
-def test_embeddings_malformed_upstream_returns_generic_502(monkeypatch):
+@pytest.mark.parametrize(
+    "body",
+    [{"unexpected": "shape"}]
+    + [
+        {"data": [{"embedding": vector}]}
+        for vector in ([], [1.0] * (main.EMBEDDING_DIM - 1), "x" * main.EMBEDDING_DIM)
+    ]
+    + [
+        {"data": [{"embedding": [value] + [1.0] * (main.EMBEDDING_DIM - 1)}]}
+        for value in ("provider internals", True, float("inf"), float("nan"), 10**400)
+    ],
+)
+def test_embeddings_malformed_upstream_returns_generic_502(monkeypatch, body):
     # Upstream replies 200 but with an unexpected shape => generic 502, no body reflected.
     monkeypatch.setattr(main, "MAX_CONCURRENT_REQUESTS", 1)
-    _patch_upstream(
-        monkeypatch, _FakeResponse(200, {"unexpected": "shape"}, text="provider internals")
-    )
+    _patch_upstream(monkeypatch, _FakeResponse(200, body, text="provider internals"))
     with TestClient(app) as client:
         response = client.post(
             "/v1/embeddings",
