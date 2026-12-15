@@ -101,7 +101,11 @@ async def lifespan(app: FastAPI):
 
 
 # Interactive API docs are for local development. A deployed instance serves none unless asked to.
-API_DOCS_ENABLED = os.getenv("SSUAI_API_DOCS_ENABLED", "false").strip().lower() in {"1", "true", "yes"}
+API_DOCS_ENABLED = os.getenv("SSUAI_API_DOCS_ENABLED", "false").strip().lower() in {
+    "1",
+    "true",
+    "yes",
+}
 
 app = FastAPI(
     title="ssu-ai-service",
