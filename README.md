@@ -86,6 +86,7 @@ curl https://ssu-ai-service.duckdns.org/v1/embeddings \
 | `SSUAI_GEMINI_API_KEY` | 없음 | Gemini upstream credential. 필수 |
 | `SSUAI_SERVICE_API_KEY` | 없음 | caller가 `X-API-Key`로 제시하는 credential. 필수 |
 | `SSUAI_MAX_TEXT_LENGTH` | `8000` | 입력 문자 수 상한 |
+| `SSUAI_API_DOCS_ENABLED` | `false` | `true`면 `/docs`·`/redoc`·`/openapi.json`을 연다. 로컬 개발용 |
 | `SSUAI_RATE_LIMIT_REQUESTS` | `60` | window당 서비스 전체 요청 수 |
 | `SSUAI_RATE_LIMIT_WINDOW_SECONDS` | `60` | limiter window 길이 |
 | `SSUAI_MAX_CONCURRENT_REQUESTS` | `4` | 서비스 전체 동시 요청 수 |

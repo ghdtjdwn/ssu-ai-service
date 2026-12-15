@@ -291,10 +291,15 @@ def test_embeddings_malformed_upstream_returns_generic_502(monkeypatch, body):
 
 
 def test_openapi_title_matches_repository_name():
-    with TestClient(app) as client:
-        info = client.get("/openapi.json").json()["info"]
+    info = app.openapi()["info"]
     assert info["title"] == "ssu-ai-service"
     assert info["version"] == main.app.version
+
+
+def test_api_docs_are_not_served_by_default():
+    with TestClient(app) as client:
+        statuses = [client.get(path).status_code for path in ("/docs", "/redoc", "/openapi.json")]
+    assert statuses == [404, 404, 404]
 
 
 def test_embeddings_unreachable_upstream_returns_generic_503(monkeypatch, caplog):

@@ -100,6 +100,9 @@ async def lifespan(app: FastAPI):
         yield
 
 
+# Interactive API docs are for local development. A deployed instance serves none unless asked to.
+API_DOCS_ENABLED = os.getenv("SSUAI_API_DOCS_ENABLED", "false").strip().lower() in {"1", "true", "yes"}
+
 app = FastAPI(
     title="ssu-ai-service",
     description=(
@@ -108,6 +111,9 @@ app = FastAPI(
     ),
     version="1.1.0",
     lifespan=lifespan,
+    docs_url="/docs" if API_DOCS_ENABLED else None,
+    redoc_url="/redoc" if API_DOCS_ENABLED else None,
+    openapi_url="/openapi.json" if API_DOCS_ENABLED else None,
 )
 
 log = logging.getLogger("uvicorn.error")

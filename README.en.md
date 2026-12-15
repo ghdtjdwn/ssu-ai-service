@@ -89,6 +89,7 @@ shared limiter such as Redis before scaling horizontally.
 | `SSUAI_GEMINI_API_KEY` | None | Required Gemini upstream credential |
 | `SSUAI_SERVICE_API_KEY` | None | Required inbound `X-API-Key` credential |
 | `SSUAI_MAX_TEXT_LENGTH` | `8000` | Maximum input characters |
+| `SSUAI_API_DOCS_ENABLED` | `false` | `true` serves `/docs`, `/redoc` and `/openapi.json`. For local development |
 | `SSUAI_RATE_LIMIT_REQUESTS` | `60` | Service-wide requests in one window |
 | `SSUAI_RATE_LIMIT_WINDOW_SECONDS` | `60` | Rate-limit window |
 | `SSUAI_MAX_CONCURRENT_REQUESTS` | `4` | Service-wide concurrent requests |
