@@ -116,6 +116,9 @@ app = FastAPI(
     ),
     version="1.1.0",
     lifespan=lifespan,
+    # The body is read before the API-key check, so cap it: a JSON string escapes one
+    # character into at most 12 bytes (an escaped surrogate pair).
+    max_body_size=MAX_TEXT_LENGTH * 12 + 1024,
     docs_url="/docs" if API_DOCS_ENABLED else None,
     redoc_url="/redoc" if API_DOCS_ENABLED else None,
     openapi_url="/openapi.json" if API_DOCS_ENABLED else None,

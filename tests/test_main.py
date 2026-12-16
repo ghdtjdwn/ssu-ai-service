@@ -118,6 +118,23 @@ def test_readiness_rejects_invalid_usage_limit_configuration(monkeypatch):
     assert response.status_code == 503
 
 
+def test_oversized_body_is_refused_before_it_is_read_or_authenticated():
+    huge = b'{"text":"' + b"a" * (main.MAX_TEXT_LENGTH * 12 + 2048) + b'"}'
+    with TestClient(app) as client:
+        response = client.post(
+            "/v1/embeddings", content=huge, headers={"Content-Type": "application/json"}
+        )
+    assert response.status_code == 413
+
+
+def test_longest_allowed_text_fits_the_body_limit(monkeypatch):
+    monkeypatch.setattr(main, "SERVICE_API_KEY", "")
+    text = "\U0001f600" * main.MAX_TEXT_LENGTH  # worst case: 12 escaped bytes per character
+    with TestClient(app) as client:
+        response = client.post("/v1/embeddings", json={"text": text})
+    assert response.status_code != 413
+
+
 def test_embeddings_requires_inbound_api_key():
     # No SSUAI_SERVICE_API_KEY configured (CI default) => gate fails closed with 401,
     # never falling through to an unauthenticated upstream call.
